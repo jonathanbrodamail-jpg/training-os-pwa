@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Icon from './Icon.jsx'
 import { isoDate } from '../lib/format.js'
+import { currentGoal } from '../lib/derive.js'
 import { createEntry } from '../lib/api.js'
 
 const num = (s) => {
@@ -12,7 +13,7 @@ const num = (s) => {
 
 export default function AddEntrySheet({ db, data, onClose, onSaved }) {
   const isWeight = db === 'gewicht'
-  const lastGoal = data.calories[data.calories.length - 1]?.goal ?? 2400
+  const lastGoal = currentGoal(data.calories)
 
   const [date, setDate] = useState(isoDate(new Date()))
   const [primary, setPrimary] = useState('')

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ResponsiveContainer, BarChart, Bar, Cell, ReferenceLine, YAxis, CartesianGrid } from 'recharts'
 import Icon from '../components/Icon.jsx'
 import { deInt, fmtDay, parseISO, avg } from '../lib/format.js'
+import { currentGoal } from '../lib/derive.js'
 import Segmented from '../components/Segmented.jsx'
 
 const PERIODS = [{ k: 'week', label: 'Woche', n: 7 }, { k: 'month', label: 'Monat', n: 30 }]
@@ -22,7 +23,7 @@ export default function Kalorien({ data, nav }) {
   const n = PERIODS.find((p) => p.k === period).n
   const src = data.calories.slice(-n)
   const rows = mode === 'weekavg' ? weekAvgChunks(src) : src
-  const goal = data.calories[data.calories.length - 1]?.goal ?? 2400
+  const goal = currentGoal(data.calories)
   const vals = rows.map((r) => r.consumed)
   const chart = rows.map((r) => ({ v: r.consumed }))
   const vMin = Math.min(...vals), vMax = Math.max(...vals)

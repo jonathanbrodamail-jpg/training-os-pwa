@@ -127,3 +127,12 @@ export function pickForDate(rows, iso) {
 export function latest(rows) {
   return rows.length ? rows[rows.length - 1] : null
 }
+
+// The current calorie goal = the goal ("Ziel") of the most recent Notion entry
+// that actually has one set. Falls back to 2400 only if no entry ever set a goal.
+export function currentGoal(calories, fallback = 2400) {
+  for (let i = calories.length - 1; i >= 0; i--) {
+    if (calories[i]?.goal != null) return calories[i].goal
+  }
+  return fallback
+}

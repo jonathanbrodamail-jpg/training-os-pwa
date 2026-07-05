@@ -21,7 +21,10 @@ export const demoWeight = Array.from({ length: 90 }, (_, i) => {
 // ---- calories: 35 days ending today ----
 export const demoCalories = Array.from({ length: 35 }, (_, i) => {
   const c = 2180 + Math.sin(i / 2.6) * 240 + (i % 6 === 0 ? 260 : 0) - (i % 7 === 5 ? 280 : 0)
-  return { date: isoDate(daysAgo(34 - i)), consumed: Math.round(c / 10) * 10, goal: 2400, protein: 150 + (i % 5) * 6 }
+  // Goal last set on an earlier day (2300); most recent days leave it empty —
+  // the app should still show 2300 (inherited), not a hardcoded default.
+  const goal = i >= 10 && i <= 29 ? 2300 : null
+  return { date: isoDate(daysAgo(34 - i)), consumed: Math.round(c / 10) * 10, goal, protein: 150 + (i % 5) * 6 }
 })
 
 // ---- coros history: 14 days (index 0 = today) ----

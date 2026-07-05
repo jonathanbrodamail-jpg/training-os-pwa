@@ -1,7 +1,7 @@
 import Icon from '../components/Icon.jsx'
 import Ring from '../components/Ring.jsx'
 import { DAYS, fmtFull, isoDate, de, deInt, parseISO } from '../lib/format.js'
-import { sessionsForDate, latest, pickForDate } from '../lib/derive.js'
+import { sessionsForDate, latest, pickForDate, currentGoal } from '../lib/derive.js'
 
 function greeting(h) {
   if (h < 11) return 'Guten Morgen'
@@ -15,7 +15,7 @@ export default function Home({ data, nav }) {
 
   const kcalRow = pickForDate(data.calories, todayIso) || latest(data.calories)
   const kcalNow = kcalRow?.consumed ?? 0
-  const kcalGoal = kcalRow?.goal ?? 2400
+  const kcalGoal = currentGoal(data.calories)
   const kcalLeft = Math.max(0, kcalGoal - kcalNow)
 
   const wLast = latest(data.weight)
