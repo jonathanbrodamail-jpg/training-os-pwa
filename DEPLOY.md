@@ -13,15 +13,26 @@ Die Notion-API erlaubt keine Browser-Aufrufe (kein CORS) und ein im Browser sich
 Token wäre unsicher. Vercel-konform (und der einzige sinnvolle Weg für „Notion-Token als
 Vercel Env Var") sind kleine Functions im Ordner `api/`. Das Frontend bleibt statisch.
 
-Die **heutigen** Coros-Echtzeitdaten (Schritte, Sleep, Recovery, Ruhepuls) stammen in der
-Entwicklung aus einem Anthropic-MCP-Connector, den eine deployte App nicht erreichen kann.
-`/api/coros/today` löst darum in drei Stufen auf:
+Die **heutigen** Coros-Echtzeitdaten holt `/api/coros/today` und **merged pro Feld**:
 
-1. `COROS_BRIDGE_URL` – deine eigene Live-Coros-Bridge (falls gesetzt),
-2. neueste Zeile aus der Notion-DB „📊 Coros Wellness-Daten" (frischeste serverseitige Quelle),
+1. **Live COROS** über die eingebaute Bridge (`server/coros.js`) – liefert **Recovery,
+   Ruhepuls und HRV** direkt von COROS (siehe Abschnitt 5a). Alternativ eine eigene
+   `COROS_BRIDGE_URL`.
+2. neueste Zeile aus der Notion-DB „📊 Coros Wellness-Daten" – füllt die restlichen Felder
+   (Schritte, Sleep Score, Stress, Schlafdauer).
 3. ein realer Snapshot als letzter Fallback.
 
-Vortage im COROS-Tab kommen immer aus Notion, „Heute" aus Stufe 1/2/3.
+Vortage im COROS-Tab kommen immer aus Notion, „Heute" aus dem Merge oben.
+
+### 5a. Warum es keinen „Coros API Key" gibt
+
+COROS bietet **keine** offizielle Self-Service-API mit API-Key. Der offizielle Weg ist ein
+Partner-Antrag (COROS Help Center → „Submitting an API Application"). Die Bridge nutzt darum
+COROS' **inoffizielle Web-API**: Login mit deiner normalen **COROS-Konto-E-Mail + Passwort**.
+Das Passwort wird **serverseitig MD5-gehasht** (Klartext wird nie gesendet, kommt nie in den
+Browser), COROS gibt ein ~24 h gültiges Token zurück. Zuverlässig live sind **Recovery,
+Ruhepuls, HRV** (`/dashboard/query`); Schritte/Sleep-Score/Stress liegen hinter einer
+separaten, verschlüsselten Mobile-API und kommen daher aus Notion (Tagesaktualität genügt).
 
 ---
 
@@ -71,10 +82,18 @@ git push -u origin main
 
 **Settings → Environment Variables** (für Production **und** Preview):
 
-| Name               | Wert                                   | Pflicht |
-| ------------------ | -------------------------------------- | ------- |
-| `NOTION_TOKEN`     | dein Notion Internal Integration Secret | ja      |
-| `COROS_BRIDGE_URL` | URL deiner Live-Coros-Bridge            | nein    |
+| Name               | Wert                                        | Pflicht |
+| ------------------ | ------------------------------------------- | ------- |
+| `NOTION_TOKEN`     | dein Notion Internal Integration Secret     | ja      |
+| `COROS_EMAIL`      | deine COROS-Konto-E-Mail                    | für Live-COROS |
+| `COROS_PASSWORD`   | dein COROS-Konto-Passwort                   | für Live-COROS |
+| `COROS_REGION`     | `eu`, `us` oder `cn` (Region deines Kontos) | empfohlen (Default `eu`) |
+| `COROS_BRIDGE_URL` | nur falls du eine eigene Bridge hostest     | nein    |
+
+> `COROS_PASSWORD` wird ausschließlich serverseitig verwendet und vor dem Senden an COROS
+> MD5-gehasht – es gelangt nie in den Browser oder ins Frontend-Bundle. Trotzdem: Die
+> COROS-Web-API ist inoffiziell; nutze sie auf eigenes Risiko. Ohne diese Variablen zeigt
+> „Heute" einfach den neuesten Notion-Stand.
 
 Danach **Deploy** (bzw. **Redeploy**, wenn Variablen nachträglich geändert wurden).
 

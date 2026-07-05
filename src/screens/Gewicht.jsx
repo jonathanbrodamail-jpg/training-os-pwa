@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ResponsiveContainer, AreaChart, Area, YAxis } from 'recharts'
+import { ResponsiveContainer, AreaChart, Area, YAxis, CartesianGrid } from 'recharts'
 import Icon from '../components/Icon.jsx'
 import { de, fmtDay, parseISO, avg } from '../lib/format.js'
 import Segmented from '../components/Segmented.jsx'
@@ -26,6 +26,8 @@ export default function Gewicht({ data, nav }) {
   const chart = rows.map((r) => ({ v: r.weight }))
   const min = Math.min(...vals), max = Math.max(...vals)
   const pad = (max - min) * 0.25 || 1
+  // Y-axis ticks oriented to the actual lowest/highest weight in range
+  const yTicks = [...new Set([min, (min + max) / 2, max].map((v) => Math.round(v * 10) / 10))]
 
   const todayW = data.weight[data.weight.length - 1]?.weight
   const weekAvg = Math.round(avg(data.weight.slice(-7).map((r) => r.weight)) * 10) / 10
@@ -56,14 +58,23 @@ export default function Gewicht({ data, nav }) {
       <div className="card mt-4 rounded-[22px] px-4 pb-3 pt-[18px]">
         <div style={{ height: 168 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chart} margin={{ top: 6, right: 6, bottom: 0, left: 6 }}>
+            <AreaChart data={chart} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor="rgba(201,242,58,.28)" />
                   <stop offset="1" stopColor="rgba(201,242,58,0)" />
                 </linearGradient>
               </defs>
-              <YAxis hide domain={[min - pad, max + pad]} />
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,.05)" />
+              <YAxis
+                domain={[min - pad, max + pad]}
+                ticks={yTicks}
+                tickFormatter={(v) => de(v)}
+                width={34}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: 'rgba(243,245,238,.4)', fontSize: 10 }}
+              />
               <Area
                 type="monotone" dataKey="v" stroke="#c9f23a" strokeWidth={2.5}
                 fill="url(#wg)" fillOpacity={1}
@@ -75,7 +86,7 @@ export default function Gewicht({ data, nav }) {
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-2 flex justify-between text-[11px] muted2">
+        <div className="mt-2 flex justify-between text-[11px] muted2" style={{ paddingLeft: 34 }}>
           <span>{fmtDay(parseISO(rows[0].date))}</span>
           <span>Heute</span>
         </div>

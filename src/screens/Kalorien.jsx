@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ResponsiveContainer, BarChart, Bar, Cell, ReferenceLine, YAxis } from 'recharts'
+import { ResponsiveContainer, BarChart, Bar, Cell, ReferenceLine, YAxis, CartesianGrid } from 'recharts'
 import Icon from '../components/Icon.jsx'
 import { deInt, fmtDay, parseISO, avg } from '../lib/format.js'
 import Segmented from '../components/Segmented.jsx'
@@ -25,7 +25,10 @@ export default function Kalorien({ data, nav }) {
   const goal = data.calories[data.calories.length - 1]?.goal ?? 2400
   const vals = rows.map((r) => r.consumed)
   const chart = rows.map((r) => ({ v: r.consumed }))
+  const vMin = Math.min(...vals), vMax = Math.max(...vals)
   const yMax = Math.max(goal, ...vals) * 1.08
+  // Y-axis ticks oriented to the lowest/highest kcal in range (plus the goal)
+  const yTicks = [...new Set([0, Math.round(vMin / 10) * 10, Math.round(goal), Math.round(vMax / 10) * 10])].sort((a, b) => a - b)
 
   return (
     <div>
@@ -54,8 +57,17 @@ export default function Kalorien({ data, nav }) {
       <div className="card mt-4 rounded-[22px] px-4 pb-3 pt-[18px]">
         <div style={{ height: 168 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart} margin={{ top: 6, right: 2, bottom: 0, left: 2 }} barCategoryGap={mode === 'weekavg' ? '30%' : '18%'}>
-              <YAxis hide domain={[0, yMax]} />
+            <BarChart data={chart} margin={{ top: 6, right: 2, bottom: 0, left: 0 }} barCategoryGap={mode === 'weekavg' ? '30%' : '18%'}>
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,.05)" />
+              <YAxis
+                domain={[0, yMax]}
+                ticks={yTicks}
+                tickFormatter={(v) => deInt(v)}
+                width={40}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: 'rgba(243,245,238,.4)', fontSize: 10 }}
+              />
               <ReferenceLine y={goal} stroke="rgba(201,242,58,.4)" strokeWidth={1.5} strokeDasharray="4 4" />
               <Bar dataKey="v" radius={[3, 3, 0, 0]} isAnimationActive>
                 {chart.map((d, i) => (
@@ -65,7 +77,7 @@ export default function Kalorien({ data, nav }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-2 flex justify-between text-[11px] muted2">
+        <div className="mt-2 flex justify-between text-[11px] muted2" style={{ paddingLeft: 40 }}>
           <span>{fmtDay(parseISO(rows[0].date))}</span>
           <span>Heute</span>
         </div>
